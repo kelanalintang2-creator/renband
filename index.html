@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPerbandingan ARKAS — Perencanaan & Pembandingan Penyedia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header & Stepper -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-file-invoice text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">SIPerbandingan ARKAS</h1>
+                            <span id="connBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Mode Lokal
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">Generator Dokumen Perencanaan &amp; Pembandingan SIPLah</p>
+                    </div>
+                </div>
+                <button type="button" onclick="openSettingsModal()" title="Koneksi GAS / Supabase & Rahasia" class="lg:hidden px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                <nav class="flex items-center gap-1.5">
+                    <button id="stepTab1" onclick="goToStep(1)" class="step-tab flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">1</span>
+                        Upload RKAS
+                    </button>
+                    <button id="stepTab2" onclick="goToStep(2)" class="step-tab flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">2</span>
+                        Pilih Barang
+                    </button>
+                    <button id="stepTab3" onclick="goToStep(3)" class="step-tab flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">3</span>
+                        2 Toko &amp; Kartu
+                    </button>
+                    <button id="stepTab4" onclick="goToStep(4)" class="step-tab flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">4</span>
+                        Dokumen
+                    </button>
+                </nav>
+                <button type="button" onclick="openSettingsModal()" title="Pengaturan Server, Supabase & Rahasia" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold whitespace-nowrap">
+                    <i class="fa-solid fa-sliders"></i> Server
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7">
+
+        <!-- ========================================================= -->
+        <!-- STEP 1: UPLOAD RKAS PDF & IDENTITAS SEKOLAH               -->
+        <!-- ========================================================= -->
+        <section id="stepSection1" class="step-section space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Langkah 1 dari 4
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Upload Dokumen RKAS (PDF)</h2>
+                <p class="text-sm text-slate-500 mt-1">Unggah PDF cetak RKAS dari ARKAS. Sistem otomatis mengelompokkan barang ke dalam <strong>dropdown per kegiatan ARKAS</strong> lengkap dengan kode kegiatan (mis. <code>03.03.19.</code>).</p>
+
+                <div id="pdfDropzone" class="mt-6 border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-8 text-center transition cursor-pointer">
+                    <input type="file" id="rkasFileInput" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfUpload(event)">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-file-pdf text-2xl"></i>
+                    </div>
+                    <p class="text-sm sm:text-base font-bold text-slate-800">Klik untuk memilih file PDF RKAS atau seret file ke sini</p>
+                    <p class="text-xs text-slate-500 mt-1">Mendukung format PDF cetak RKAS per Tahap dari ARKAS (termasuk kolom Tahap 1 &amp; Tahap 2)</p>
+
+                    <div id="pdfLoadingState" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Sedang membaca &amp; mengelompokkan kegiatan ARKAS...
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" onclick="event.stopPropagation(); document.getElementById('rkasFileInput').click()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-upload mr-1.5"></i> Pilih File PDF RKAS
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); loadSampleRkas()" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-semibold transition">
+                            <i class="fa-solid fa-flask mr-1.5 text-indigo-600"></i> Muat Data Contoh ARKAS
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paket Tersimpan di Server (Muncul jika GAS terhubung) -->
+            <div id="savedPaketCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-cloud text-indigo-600 mr-1.5"></i> Paket Tersimpan di Cloud (Sheets / Supabase)</h3>
+                    <button type="button" onclick="loadCloudBootstrap(true)" class="text-xs font-semibold text-indigo-600 hover:underline"><i class="fa-solid fa-rotate"></i> Muat ulang</button>
+                </div>
+                <div id="savedPaketList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+            </div>
+
+            <!-- Identitas Sekolah -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-5">
+                    <h3 class="text-base font-bold text-slate-900">Identitas Satuan Pendidikan &amp; Pelaksana</h3>
+                    <p class="text-xs text-slate-500">Terisi otomatis saat PDF RKAS diunggah atau dari pengaturan cloud.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Satuan Pendidikan</label>
+                        <input type="text" id="metaSchoolName" value="SD NEGERI PILANGREJO 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Satuan Pendidikan</label>
+                        <input type="text" id="metaSchoolAddress" value="Kec. Wonosalam Kab. Demak" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Barang/Jasa (Opsional)</label>
+                        <input type="text" id="metaCategory" value="" placeholder="Contoh: ATK / Perlengkapan Lomba" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lokasi Serah Terima</label>
+                        <input type="text" id="metaDeliveryLoc" value="SD NEGERI PILANGREJO 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kota / Kabupaten (Tanda Tangan)</label>
+                        <input type="text" id="metaCity" value="Demak" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Dokumen &amp; Serah Terima</label>
+                        <input type="date" id="metaDocDate" value="2026-09-25" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pelaksana / Kepala Sekolah</label>
+                        <input type="text" id="metaExecutorName" value="Abdur Rozaq" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIP Pelaksana</label>
+                        <input type="text" id="metaExecutorNip" value="196704121991111002" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Persyaratan Penyedia</label>
+                        <textarea id="metaRequirements" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">Perorangan/Badan Usaha
+Memenuhi syarat sebagai berikut:
+a. Memiliki identitas;
+b. Memiliki NPWP
+c. Memiliki toko offline</textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 2: DROPDOWN PILIH BARANG PER KEGIATAN ARKAS          -->
+        <!-- ========================================================= -->
+        <section id="stepSection2" class="step-section hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-layer-group"></i> Langkah 2 dari 4
+                        </div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Pilih Barang per Kegiatan ARKAS</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pilih <strong>Kegiatan ARKAS</strong> lewat dropdown di bawah atau buka daftar barang per kegiatan untuk mencentang item.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="toggleAllActivities(true)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                            <i class="fa-solid fa-folder-open mr-1"></i> Buka Semua
+                        </button>
+                        <button type="button" onclick="toggleAllActivities(false)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                            <i class="fa-solid fa-folder mr-1"></i> Tutup Semua
+                        </button>
+                        <button type="button" onclick="openAddItemModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah Manual
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DROPDOWN PILIH KEGIATAN ARKAS + PENCARIAN -->
+                <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="lg:col-span-7">
+                        <label for="activityFilterSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            <i class="fa-solid fa-filter text-indigo-600 mr-1"></i> Dropdown Kegiatan ARKAS
+                        </label>
+                        <select id="activityFilterSelect" onchange="onActivityDropdownChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="__ALL__">Semua Kegiatan ARKAS</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-5">
+                        <label for="searchRkasInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            <i class="fa-solid fa-magnifying-glass text-indigo-600 mr-1"></i> Cari Uraian / Kode Rekening / Kode Kegiatan
+                        </label>
+                        <input type="text" id="searchRkasInput" oninput="filterRkasDebounced()" placeholder="Ketik mis. Fotocopy, Ballpoint, 03.03.19..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Summary Bar -->
+                <div class="mt-4 p-4 rounded-2xl bg-indigo-50 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="selectedCountBadge" class="w-11 h-11 rounded-xl bg-indigo-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm shrink-0">0</div>
+                        <div>
+                            <div class="text-xs font-semibold text-indigo-600">Item Belanja Dipilih</div>
+                            <div id="selectedTotalBudget" class="text-base sm:text-lg font-extrabold text-indigo-950">Alokasi Anggaran: Rp. 0</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="goToStep(1)" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+                            &larr; Kembali
+                        </button>
+                        <button type="button" onclick="proceedToStep3()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                            Lanjut ke 2 Toko Pembanding &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dropdown Accordion List of ARKAS Activities (Gambar 3) -->
+                <div id="activityAccordionContainer" class="mt-5 space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 3: 2 TOKO & KARTU PRODUK / SCREENSHOT (GAMBAR 2)     -->
+        <!-- ========================================================= -->
+        <section id="stepSection3" class="step-section hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-store"></i> Langkah 3 dari 4
+                        </div>
+                        <h2 class="text-xl font-extrabold text-slate-900">2 Toko Pembanding &amp; Kartu Produk</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Masukkan 2 toko (SIPLah/Marketplace). Hasil screenshot ditargetkan <strong>rapi seperti kartu produk SIPLah</strong> (foto, nama, rating/terjual, harga termasuk pajak, DPP nilai lain, nama toko).</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="goToStep(2)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                            &larr; Ubah Belanja
+                        </button>
+                        <button type="button" onclick="proceedToStep4()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                            Buat Dokumen &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Toko 1 -->
+                    <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/30 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-sm font-extrabold text-blue-800">
+                                <span class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs flex items-center justify-center">I</span>
+                                Toko Pembanding 1 (Produk I)
+                            </span>
+                            <button type="button" onclick="openStoreUrl(1)" class="text-xs font-semibold text-blue-700 hover:underline">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Buka Toko
+                            </button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Calon Penyedia 1</label>
+                            <input type="text" id="store1Name" value="LARISO PRINTING" oninput="syncStoreLabels()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Link Toko 1 (SIPLah / Marketplace)</label>
+                            <input type="url" id="store1Url" placeholder="https://siplah.blibli.com/merchant-detail/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Pengiriman</label>
+                                <input type="text" id="store1Delivery" value="1 Hari" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Calon Penyedia</label>
+                                <input type="text" id="store1Address" value="Demak" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Toko 2 -->
+                    <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/30 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-sm font-extrabold text-purple-800">
+                                <span class="w-6 h-6 rounded-lg bg-purple-600 text-white text-xs flex items-center justify-center">II</span>
+                                Toko Pembanding 2 (Produk II)
+                            </span>
+                            <button type="button" onclick="openStoreUrl(2)" class="text-xs font-semibold text-purple-700 hover:underline">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Buka Toko
+                            </button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Calon Penyedia 2</label>
+                            <input type="text" id="store2Name" value="KRISNA JAYA" oninput="syncStoreLabels()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Link Toko 2 (SIPLah / Marketplace)</label>
+                            <input type="url" id="store2Url" placeholder="https://siplah.blibli.com/merchant-detail/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Pengiriman</label>
+                                <input type="text" id="store2Delivery" value="3 Hari" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Calon Penyedia</label>
+                                <input type="text" id="store2Address" value="Demak" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matriks Perbandingan & Kartu Produk -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Perbandingan Harga &amp; Kartu Produk per Barang</h3>
+                        <p class="text-xs text-slate-500">Gunakan <strong>Ambil Link</strong> (tarik foto+harga asli), <strong>Kartu SIPLah</strong> (format persis Gambar 2), atau <strong>Layar / Ctrl+V</strong> dengan Crop presisi rasio 3:4.</p>
+                    </div>
+                    <button type="button" onclick="captureAllRealFromUrls()" id="btnCaptureAllReal" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Data &amp; Kartu Semua Link
+                    </button>
+                </div>
+
+                <div class="mb-5 text-xs text-amber-800 bg-amber-50 px-3.5 py-2.5 rounded-xl border border-amber-200">
+                    <i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>
+                    <strong>Anti-Salah Screenshot:</strong> Sistem otomatis mendeteksi bila gambar yang ditempel/ditangkap berbentuk layar penuh melebar (seperti tangkapan desktop/tab lain) lalu menampilkan tombol <strong>Crop Kartu SIPLah (3:4)</strong>. Anda juga bisa klik <strong>Kartu SIPLah</strong> untuk merakit tampilan kartu rapi dari foto &amp; harga asli toko.
+                </div>
+
+                <div id="comparisonMatrixContainer" class="space-y-4"></div>
+
+                <div class="mt-6 pt-5 border-t border-slate-200 flex items-center justify-between">
+                    <button type="button" onclick="goToStep(2)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                        &larr; Kembali ke Pilih Barang
+                    </button>
+                    <button type="button" onclick="proceedToStep4()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+                        Pratinjau &amp; Unduh Dokumen &rarr;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 4: PRATINJAU, WORD/PDF & DOC ENGINE KUSTOM           -->
+        <!-- ========================================================= -->
+        <section id="stepSection4" class="step-section hidden space-y-6">
+            <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-1.5">
+                        <i class="fa-solid fa-circle-check"></i> Langkah 4 dari 4 — Dokumen Siap
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Dokumen Perencanaan &amp; Hasil Pembandingan</h2>
+                    <p class="text-xs text-slate-500">Halaman 1: Perencanaan, Halaman 2: Hasil Pembandingan. Simpan ke cloud, ekspor Word/PDF, atau cetak lewat Template Kustom (GAS Doc Engine).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="goToStep(3)" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                        &larr; Edit
+                    </button>
+                    <button type="button" onclick="saveCurrentPaketToCloud()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Cloud
+                    </button>
+                    <button type="button" onclick="openDocEngineModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-stamp"></i> Template Kustom
+                    </button>
+                    <button type="button" onclick="exportToWordDoc()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-word"></i> Word (.doc)
+                    </button>
+                    <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Cetak / PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="documentPreviewContainer" class="space-y-8 overflow-x-auto pb-8"></div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: PEMBUAT KARTU PRODUK SIPLAH (PERSIS GAMBAR 2)      -->
+    <!-- ========================================================= -->
+    <div id="cardBuilderModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Buat Kartu Produk SIPLah (Format Gambar 2)</h3>
+                    <p class="text-xs text-slate-500">Rakit tampilan kartu produk rapi dari foto produk asli &amp; harga dari toko. DPP nilai lain dihitung otomatis.</p>
+                </div>
+                <button type="button" onclick="closeCardBuilder()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="flex-1 overflow-auto p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Foto Produk Asli (Upload / Tempel Ctrl+V)</label>
+                        <div class="flex items-center gap-2">
+                            <label class="flex-1 text-center px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <i class="fa-solid fa-image mr-1"></i> Pilih Foto Produk
+                                <input type="file" accept="image/*" class="hidden" onchange="onCardPhotoFile(event)">
+                            </label>
+                            <button type="button" onclick="clearCardPhoto()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Reset</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Produk</label>
+                        <input type="text" id="cbTitle" oninput="updateCardPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Termasuk Pajak (Rp)</label>
+                            <input type="number" id="cbPrice" oninput="updateCardPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">DPP Nilai Lain (Otomatis)</label>
+                            <input type="number" id="cbDpp" oninput="updateCardPreview(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rating Bintang (0–5)</label>
+                            <input type="number" id="cbRating" min="0" max="5" step="1" value="0" oninput="updateCardPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Terjual</label>
+                            <input type="text" id="cbSold" placeholder="Contoh: 9 Terjual" oninput="updateCardPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Toko (Footer Kartu)</label>
+                        <input type="text" id="cbStore" oninput="updateCardPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold outline-none">
+                    </div>
+                </div>
+                <div class="flex flex-col items-center justify-center bg-slate-100 rounded-2xl p-4 border border-slate-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">Pratinjau Kartu (Canvas HD)</div>
+                    <canvas id="cardBuilderCanvas" width="496" height="680" class="w-[248px] h-auto rounded-xl shadow-md border border-slate-200 bg-white"></canvas>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+                <button type="button" onclick="closeCardBuilder()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+                <button type="button" onclick="applyCardBuilder()" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
+                    <i class="fa-solid fa-check mr-1"></i> Terapkan Kartu Produk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: CROP SCREENSHOT (PRESET RASIO KARTU SIPLAH 3:4)    -->
+    <!-- ========================================================= -->
+    <div id="cropModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Potong (Crop) Area Kartu Produk &amp; Harga</h3>
+                    <p class="text-xs text-slate-500">Pilih rasio <strong>Kartu SIPLah (3:4)</strong> agar rapi seperti Gambar 2, lalu seret kotak di atas gambar.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="setCropPreset('card')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold">Kartu SIPLah (3:4)</button>
+                    <button type="button" onclick="setCropPreset('square')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">1:1</button>
+                    <button type="button" onclick="setCropPreset('free')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Bebas</button>
+                    <button type="button" onclick="closeCropModal()" class="text-slate-400 hover:text-slate-700 p-1 ml-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto bg-slate-900 flex items-center justify-center p-4">
+                <canvas id="cropCanvas" class="max-w-full max-h-[65vh] rounded shadow-lg"></canvas>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="useFullImageWithoutCrop()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold">
+                    Gunakan Gambar Utuh
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeCropModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+                    <button type="button" onclick="applyCropSelection()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                        <i class="fa-solid fa-crop-simple mr-1"></i> Terapkan Crop
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: TAMBAH ITEM BELANJA MANUAL                         -->
+    <!-- ========================================================= -->
+    <div id="addItemModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900">Tambah Item Belanja Manual</h3>
+                <button type="button" onclick="closeAddItemModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Kegiatan</label>
+                        <input type="text" id="manualActCode" placeholder="03.03.19" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kegiatan</label>
+                        <input type="text" id="manualActivity" placeholder="Pelaksanaan Lomba Lomba" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Barang / Jasa</label>
+                    <input type="text" id="manualName" placeholder="Contoh: Buku Tulis Biasa" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Volume</label>
+                        <input type="number" id="manualVolume" value="1" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                        <input type="text" id="manualUnit" value="buah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif Harga RKAS (Rp)</label>
+                    <input type="number" id="manualPrice" value="4100" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Spesifikasi Singkat</label>
+                    <input type="text" id="manualSpec" placeholder="Spesifikasi barang..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAddItemModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+                <button type="button" onclick="saveManualItem()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: PENGATURAN SERVER GAS, AUTH & RAHASIA (MASKED)     -->
+    <!-- ========================================================= -->
+    <div id="settingsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Koneksi Backend &amp; Keamanan</h3>
+                    <p class="text-xs text-slate-500">Rahasia (token/API key/Supabase) disimpan di <strong>Script Properties</strong> server GAS, bukan di browser.</p>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">URL Web App GAS (opsional override lokal)</label>
+                    <div class="flex gap-2">
+                        <input type="url" id="cfgGasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none">
+                        <button type="button" onclick="saveLocalGasUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan</button>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="text-xs font-bold text-slate-700">Login Admin Darurat (untuk kelola Script Properties &amp; Template)</div>
+                    <div id="authStatusBox" class="text-xs text-slate-500">Belum login admin.</div>
+                    <div id="loginFormBox" class="grid grid-cols-2 gap-2">
+                        <input type="text" id="admUser" value="darurat" placeholder="Username" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                        <input type="password" id="admPass" placeholder="Password darurat" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                        <button type="button" onclick="doAdminLogin()" class="col-span-2 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Masuk Admin</button>
+                    </div>
+                </div>
+                <div id="secretStatusBox" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <div class="text-xs font-bold text-emerald-800">Status Script Properties (tersamar)</div>
+                    <div id="secretStatusList" class="text-[11px] font-mono space-y-1 text-slate-700"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: GAS DOC ENGINE — TEMPLATE KUSTOM BER-QR            -->
+    <!-- ========================================================= -->
+    <div id="docEngineModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Terbitkan via Template Kustom (GAS Doc Engine)</h3>
+                    <p class="text-xs text-slate-500">Salin master Google Docs ber-placeholder <code>{{...}}</code>, cetak PDF resmi ber-hash SHA-256 &amp; kode verifikasi HMAC.</p>
+                </div>
+                <button type="button" onclick="closeDocEngineModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Template Terdaftar</label>
+                    <select id="deTemplateSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                </div>
+                <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    Placeholder otomatis terisi: <code>{{NAMA_SEKOLAH}}</code>, <code>{{ALAMAT_SEKOLAH}}</code>, <code>{{DAFTAR_BARANG}}</code>, <code>{{ALOKASI_ANGGARAN | rupiah}}</code>, <code>{{TOKO_1}}</code>, <code>{{TOKO_2}}</code>, <code>{{PELAKSANA}}</code>, <code>{{NIP}}</code>, <code>{{KODE_VERIFIKASI}}</code>.
+                </div>
+                <div id="deRenderResult" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1"></div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeDocEngineModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Tutup</button>
+                <button type="button" onclick="renderViaDocEngine()" id="btnDeRender" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">Terbitkan Dokumen</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
