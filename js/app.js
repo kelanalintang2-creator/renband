@@ -1069,7 +1069,7 @@ async function fetchProductCardFromUrl(itemId, storeNum, opts = { silent: false 
         ? [{ url: specificUrl, kw: item.name }]
         : keywords.slice(0, 2).map(kw => ({ url: buildProductTargetUrl(item, storeNum, kw), kw }));
 
-    let shot = null, meta = null, lastErr = '';
+    let shot = null, meta = null, lastErr = '', hintUrl = '';
 
     if (getGasUrl()) {
         // 1) Screenshot langsung produk yang cocok (proxy GAS + Microlink)
@@ -1077,6 +1077,16 @@ async function fetchProductCardFromUrl(itemId, storeNum, opts = { silent: false 
             const res = await api('proxy.screenshotProduct', { url: cand.url, keyword: cand.kw });
             if (res.success && res.data && res.data.dataUrl) { shot = res.data; break; }
             lastErr = res.message || 'Tidak ada respons dari server GAS (cek GAS_URL & deploy ulang).';
+            if (res.data && res.data.productUrl && !hintUrl) hintUrl = res.data.productUrl;
+        }
+        // 1b) Cadangan: server GAS kena batas kuota -> screenshot lewat IP browser sendiri
+        if (!shot) {
+            const direct = await microlinkShotDirect(hintUrl || targetUrls[0].url);
+            if (direct.dataUrl) {
+                shot = { dataUrl: direct.dataUrl, productUrl: hintUrl || targetUrls[0].url, resolved: !!hintUrl, needsCrop: !specificUrl && !hintUrl };
+            } else if (direct.error) {
+                lastErr += ' | ' + direct.error;
+            }
         }
         // 2) Metadata (harga & spesifikasi) dari halaman produk yang terpilih
         const metaList = shot && shot.resolved ? [{ url: shot.productUrl, kw: item.name }] : targetUrls;
@@ -1153,6 +1163,25 @@ async function fetchProductCardFromUrl(itemId, storeNum, opts = { silent: false 
         </div>`);
     if (!opts.silent) showToast('Screenshot otomatis gagal. Coba isi link produk spesifik atau tempel manual dengan Ctrl+V.', 'warning');
     return false;
+}
+
+// Screenshot langsung dari browser (kuota Microlink dihitung per IP pengguna, terpisah dari server GAS)
+async function microlinkShotDirect(url) {
+    try {
+        const q = `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&meta=false&adblock=true&type=jpeg&waitUntil=networkidle2&waitForTimeout=2500&viewport.width=900&viewport.height=1200&viewport.deviceScaleFactor=1.5`;
+        const r = await fetch(q);
+        const j = await r.json().catch(() => null);
+        if (!r.ok) return { error: `Microlink browser HTTP ${r.status}: ${(j && j.message) || ''}`.slice(0, 140) };
+        const su = j && j.data && j.data.screenshot && j.data.screenshot.url;
+        if (!su) return { error: 'Microlink browser: tidak ada screenshot' };
+        try {
+            const blob = await (await fetch(su)).blob();
+            const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+            return { dataUrl };
+        } catch (_) { return { dataUrl: su }; }
+    } catch (e) {
+        return { error: e.message || 'Gagal menghubungi Microlink dari browser' };
+    }
 }
 
 async function captureAllRealFromUrls() {
